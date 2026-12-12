@@ -41,8 +41,9 @@ Read these before changing any YAML, C++ lambda, or HA automation:
 4. **Hardware I2C buses on ESP32-S3-BOX-3 are split:**
    - Internal codec/touch bus: `SDA=GPIO8`, `SCL=GPIO18` (ES7210, ES8311, GT911).
    - External sensor dock bus: `SDA=GPIO41`, `SCL=GPIO40` (AHT20). Do not swap them.
-5. **Broadcast guard (`allow_broadcast: "false"`):**
+5. **Broadcast & DND guards (`allow_broadcast` / `dnd_duration_s`):**
    - `box3_ui.yaml` blocks selecting or dialing `"All"`, `"Tous"`, `"Alle"`, or `"199"` when `allow_broadcast` is `"false"` (on tap, `btn_call`, `ui_refresh`). Keep those checks aligned if you rename your paging group.
+   - `box3_ui.yaml` extends `home_button` (front bezel circle) to run `dnd_toggle` (`dnd_switch` + `dnd_until_ms` countdown for `${dnd_duration_s}` seconds, default `900`). Keep `dnd_switch` from `voip/call_settings.yaml` enabled.
    - Avoid using LVGL APIs deprecated by ESP-IDF 5 / LVGL 8 vs 9 mismatches — verify `esphome compile` cleanly.
 6. **Home Assistant HTTPS requirement:**
    - Browser/Companion softphones require HTTPS (`https://<domain>`) for `getUserMedia()` mic access and OAuth2 PKCE login. Plain HTTP can stall unauthenticated Chromium loads.

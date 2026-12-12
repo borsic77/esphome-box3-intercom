@@ -10,6 +10,17 @@ external_components:
   - source: ${esp_screenshot_components_source}
     components: [esp_screenshot]
 
+globals:
+  - id: dnd_until_ms
+    type: uint32_t
+    restore_value: no
+    initial_value: '0'
+
+binary_sensor:
+  - id: !extend home_button
+    on_press:
+      - script.execute: dnd_toggle
+
 esp_screenshot:
   id: screen_capture
   lvgl_id: lvgl_ui
@@ -256,6 +267,19 @@ lvgl:
                   text: "--.-°C  |  --%  |  Room: --"
 
 script:
+  - id: dnd_toggle
+    mode: single
+    then:
+      - lambda: |-
+          if (id(dnd_switch).state) {
+            id(dnd_switch).turn_off();
+            id(dnd_until_ms) = 0;
+          } else {
+            id(dnd_until_ms) = millis() + (uint32_t)(${dnd_duration_s}) * 1000UL;
+            id(dnd_switch).turn_on();
+          }
+      - script.execute: ui_refresh
+
   - id: ui_refresh
     mode: restart
     then:
@@ -268,6 +292,19 @@ script:
           static int last_mode = -1;
 
           const bool allow_bc = ${allow_broadcast};
+          bool dnd_on = id(dnd_switch).state;
+          if (dnd_on) {
+            if (id(dnd_until_ms) == 0) {
+              id(dnd_until_ms) = millis() + (uint32_t)(${dnd_duration_s}) * 1000UL;
+            } else if ((int32_t)(millis() - id(dnd_until_ms)) >= 0) {
+              id(dnd_switch).turn_off();
+              id(dnd_until_ms) = 0;
+              dnd_on = false;
+            }
+          } else if (id(dnd_until_ms) != 0) {
+            id(dnd_until_ms) = 0;
+          }
+
           const bool ringing = id(phone).is_ringing();
           const bool calling = id(phone).is_calling();
           const bool in_call = id(phone).is_in_call();
@@ -276,13 +313,19 @@ script:
             const size_t n = id(phone).get_contact_count();
             for (size_t i = 0; i < n; ++i) {
               const std::string d = id(phone).get_current_destination();
-              if (d != "Tous" && d != "Alle" && d != "199") break;
+              if (d != "All" && d != "Tous" && d != "Alle" && d != "199") break;
               id(phone).next_contact();
             }
           }
 
           std::string state_str = "READY";
           uint32_t state_color = 0x4DD0E1;
+          if (dnd_on) {
+            uint32_t rem_m = ((uint32_t)(id(dnd_until_ms) - millis()) + 59999UL) / 60000UL;
+            if (rem_m == 0) rem_m = 1;
+            state_str = str_sprintf("DND %um", rem_m);
+            state_color = 0xCE93D8;
+          }
           std::string target_str;
           std::string sub_str;
           std::string btn_str = "CALL";
@@ -320,9 +363,9 @@ script:
             target_str = id(phone).get_current_destination();
             if (target_str.empty() || (!allow_bc && (target_str == "All" || target_str == "Tous" || target_str == "Alle" || target_str == "199"))) {
               target_str = "No contacts";
-              sub_str = "Waiting for directory";
+              sub_str = dnd_on ? "Do Not Disturb active" : "Waiting for directory";
             } else {
-              sub_str = "Tap: cycle  |  Btn: call";
+              sub_str = dnd_on ? "Do Not Disturb active" : "Tap: cycle  |  Btn: call";
             }
           }
 

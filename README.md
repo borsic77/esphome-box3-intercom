@@ -11,6 +11,7 @@ Under the hood, each BOX-3 runs native full-duplex SIP/RTP firmware from [`n-IA-
 - **320x240 LVGL Touchscreen UI ([`esphome/common/box3_ui.yaml`](esphome/common/box3_ui.yaml)):**
   - Tap contact card to cycle destinations (`Tap: cycle | Btn: call`)
   - Physical top-left `GPIO0` button or on-screen **`CALL` / `ANSWER` / `DECLINE` / `CANCEL` / `HANG UP`**
+  - Front-bezel capacitive **Home button** (`home_button`, red circle below the screen) toggles a **15-minute auto-expiring Do Not Disturb** mode (`DND 15m`) so rooms get peace and quiet without staying muted forever
   - Optional **`allow_broadcast: "false"`** guard (skips the `All` / `199` paging group on kids' rooms so they can only call individual stations)
   - Live sensor footer from the `BOX-3-SENSOR` dock (`Temperature | Humidity | Room: Occupied/Free`)
 - **Home Assistant Dashboard & Automations ([`homeassistant/`](homeassistant/)):**

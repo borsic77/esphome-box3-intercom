@@ -1,0 +1,7 @@
+substitutions:
+  name: s3-box-room2
+  friendly_name: "Room 2"
+  allow_broadcast: "false"
+
+packages:
+  intercom: !include common/box3_intercom.yaml

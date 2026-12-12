@@ -1,0 +1,7 @@
+substitutions:
+  name: s3-box-office
+  friendly_name: "Office"
+  allow_broadcast: "true"
+
+packages:
+  intercom: !include common/box3_intercom.yaml

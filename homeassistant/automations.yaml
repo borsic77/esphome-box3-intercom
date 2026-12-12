@@ -1,0 +1,74 @@
+# Home Assistant automations for VoIP Stack mobile push alerts and Fully Kiosk tablet wake.
+# Replace placeholder entities (`notify.mobile_app_phone_1`, `switch.kitchen_tablet_*`, etc.)
+# and station names (`Mobile 1`, `Kitchen`, `All`) to match your VoIP Stack directory.
+
+- id: voip_intercom_notify_mobile_1
+  alias: VoIP - Intercom Call Alert (Mobile 1)
+  description: >-
+    Sends a high-priority Android actionable notification when Mobile 1 receives a call
+    (even when the HA Companion app is backgrounded) and clears it when the call ends.
+  triggers:
+    - trigger: voip_stack.call_received
+      id: ringing
+      options:
+        destination: Mobile 1
+    - trigger: voip_stack.call_ended
+      id: ended
+  actions:
+    - choose:
+        - conditions:
+            - condition: trigger
+              id: ringing
+          sequence:
+            - action: notify.mobile_app_phone_1
+              data:
+                title: "Intercom: {{ trigger.call.caller_name or trigger.call.caller or 'Call' }}"
+                message: "{{ trigger.call.caller_name or trigger.call.caller or 'Someone' }} is calling Mobile 1"
+                data:
+                  tag: "{{ 'voip_' ~ trigger.call.call_id }}"
+                  channel: intercom
+                  importance: high
+                  ttl: 0
+                  priority: high
+                  clickAction: /dashboard-intercom/home
+                  url: /dashboard-intercom/home
+                  actions:
+                    - action: URI
+                      title: Answer
+                      uri: /?voip_answer=1
+        - conditions:
+            - condition: trigger
+              id: ended
+          sequence:
+            - action: notify.mobile_app_phone_1
+              data:
+                message: clear_notification
+                data:
+                  tag: "{{ 'voip_' ~ trigger.call.call_id }}"
+  mode: queued
+
+- id: voip_intercom_wake_kitchen_tablet
+  alias: VoIP - Wake Kitchen Tablet on Incoming Call
+  description: >-
+    Wakes a Fully Kiosk Browser tablet when a call targets Kitchen or the All paging group.
+    Requires the Home Assistant `fully_kiosk` integration.
+  triggers:
+    - trigger: voip_stack.call_received
+      id: kitchen
+      options:
+        destination: Kitchen
+    - trigger: voip_stack.call_received
+      id: all
+      options:
+        destination: All
+  actions:
+    - action: switch.turn_on
+      target:
+        entity_id: switch.kitchen_tablet_screen
+    - action: switch.turn_off
+      target:
+        entity_id: switch.kitchen_tablet_screensaver
+    - action: button.press
+      target:
+        entity_id: button.kitchen_tablet_bring_to_foreground
+  mode: single

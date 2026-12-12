@@ -1,0 +1,380 @@
+# ==============================================================================================
+# ESP32-S3-BOX-3 LVGL Intercom UI + Screen Capture & Touch Diagnostics
+# ==============================================================================================
+
+packages:
+  screenshot_diag: github://n-IA-hane/esphome-intercom/packages/diagnostics/screenshot.yaml@main
+  touch_diag: github://n-IA-hane/esphome-intercom/packages/diagnostics/touch.yaml@main
+
+external_components:
+  - source: ${esp_screenshot_components_source}
+    components: [esp_screenshot]
+
+esp_screenshot:
+  id: screen_capture
+  lvgl_id: lvgl_ui
+  path: screen
+  quality: 85
+  max_jpeg_size: 65536
+  capture_id:
+    name: Screenshot ID
+  capture_status:
+    name: Screenshot status
+
+font:
+  - file: "gfonts://Roboto@700"
+    id: ui_font_target
+    size: 28
+    glyphs: ' !"#$%&''()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~°éèêëàâäîïôöùûüçÉÈÊËÀÂÄÎÏÔÖÙÛÜÇ’'
+  - file: "gfonts://Roboto@700"
+    id: ui_font_btn
+    size: 18
+    glyphs: ' !"#$%&''()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~°éèêëàâäîïôöùûüçÉÈÊËÀÂÄÎÏÔÖÙÛÜÇ’'
+  - file: "gfonts://Roboto@500"
+    id: ui_font_bar
+    size: 15
+    glyphs: ' !"#$%&''()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~°éèêëàâäîïôöùûüçÉÈÊËÀÂÄÎÏÔÖÙÛÜÇ’'
+  - file: "gfonts://Roboto@400"
+    id: ui_font_small
+    size: 14
+    glyphs: ' !"#$%&''()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~°éèêëàâäîïôöùûüçÉÈÊËÀÂÄÎÏÔÖÙÛÜÇ’'
+
+lvgl:
+  id: lvgl_ui
+  displays:
+    - s3_box_lcd
+  touchscreens:
+    - gt911_touchscreen
+  color_depth: 16
+  buffer_size: 12.5%
+  log_level: WARN
+  on_boot:
+    - script.execute: ui_refresh
+  pages:
+    - id: main_page
+      bg_color: 0x0F1722
+      widgets:
+        # Top status bar (0..34)
+        - obj:
+            x: 0
+            y: 0
+            width: 320
+            height: 34
+            bg_color: 0x182638
+            border_width: 0
+            radius: 0
+            pad_all: 0
+            widgets:
+              - label:
+                  id: lbl_station
+                  align: LEFT_MID
+                  x: 10
+                  text_font: ui_font_bar
+                  text_color: 0xCFD8DC
+                  text: "${friendly_name}"
+              - label:
+                  id: lbl_state
+                  align: RIGHT_MID
+                  x: -10
+                  text_font: ui_font_bar
+                  text_color: 0x4DD0E1
+                  text: "READY"
+
+        # Center target / active peer card (tap when idle to cycle contact)
+        - button:
+            id: btn_cycle_contact
+            x: 10
+            y: 42
+            width: 300
+            height: 92
+            bg_color: 0x1B2B3F
+            border_color: 0x2C435E
+            border_width: 1
+            radius: 10
+            shadow_width: 0
+            on_click:
+              then:
+                - if:
+                    condition:
+                      voip_stack.is_idle: {}
+                    then:
+                      - lambda: |-
+                          const bool allow_bc = ${allow_broadcast};
+                          const size_t n = id(phone).get_contact_count();
+                          id(phone).next_contact();
+                          if (!allow_bc) {
+                            for (size_t i = 0; i < n; ++i) {
+                              const std::string d = id(phone).get_current_destination();
+                              if (d != "All" && d != "Tous" && d != "Alle" && d != "199") break;
+                              id(phone).next_contact();
+                            }
+                          }
+                      - script.execute: ui_refresh
+            widgets:
+              - label:
+                  id: lbl_target
+                  align: TOP_MID
+                  y: 12
+                  width: 280
+                  long_mode: DOT
+                  text_align: CENTER
+                  text_font: ui_font_target
+                  text_color: 0xFFFFFF
+                  text: "No contacts"
+              - label:
+                  id: lbl_substatus
+                  align: BOTTOM_MID
+                  y: -10
+                  width: 280
+                  long_mode: DOT
+                  text_align: CENTER
+                  text_font: ui_font_small
+                  text_color: 0x90CAF9
+                  text: "Tap: cycle  |  Btn: call"
+
+        # Action button for IDLE / CALLING / IN CALL (y=144..194)
+        - button:
+            id: btn_call
+            x: 20
+            y: 144
+            width: 280
+            height: 50
+            bg_color: 0x2E7D32
+            radius: 10
+            shadow_width: 0
+            on_click:
+              then:
+                - if:
+                    condition:
+                      lambda: |-
+                        const bool allow_bc = ${allow_broadcast};
+                        if (!allow_bc && id(phone).is_idle()) {
+                          const std::string d = id(phone).get_current_destination();
+                          if (d == "All" || d == "Tous" || d == "Alle" || d == "199") return true;
+                        }
+                        return false;
+                    then:
+                      - lambda: |-
+                          const size_t n = id(phone).get_contact_count();
+                          for (size_t i = 0; i < n; ++i) {
+                            id(phone).next_contact();
+                            const std::string d = id(phone).get_current_destination();
+                            if (d != "Tous" && d != "Alle" && d != "199") break;
+                          }
+                      - script.execute: ui_refresh
+                    else:
+                      - if:
+                          condition:
+                            and:
+                              - voip_stack.is_idle: {}
+                              - not:
+                                  voip_stack.is_registered:
+                                    account_id: ha
+                          then:
+                            - if:
+                                condition:
+                                  lambda: 'return !id(phone).get_current_destination().empty();'
+                                then:
+                                  - voip_stack.start_call_on_line:
+                                      target: !lambda 'return id(phone).get_current_destination();'
+                                      line: direct
+                          else:
+                            - voip_stack.call_toggle: {}
+            widgets:
+              - label:
+                  id: lbl_btn_call
+                  align: CENTER
+                  text_font: ui_font_btn
+                  text_color: 0xFFFFFF
+                  text: "CALL"
+
+        # Ringing action pair (ANSWER / DECLINE), visible only during incoming ring
+        - obj:
+            id: grp_ringing
+            x: 20
+            y: 144
+            width: 280
+            height: 50
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            hidden: true
+            widgets:
+              - button:
+                  id: btn_answer
+                  x: 0
+                  y: 0
+                  width: 134
+                  height: 50
+                  bg_color: 0x2E7D32
+                  radius: 10
+                  shadow_width: 0
+                  on_click:
+                    then:
+                      - voip_stack.answer_call: {}
+                  widgets:
+                    - label:
+                        align: CENTER
+                        text_font: ui_font_btn
+                        text_color: 0xFFFFFF
+                        text: "ANSWER"
+              - button:
+                  id: btn_decline
+                  x: 146
+                  y: 0
+                  width: 134
+                  height: 50
+                  bg_color: 0xC62828
+                  radius: 10
+                  shadow_width: 0
+                  on_click:
+                    then:
+                      - voip_stack.decline_call: {}
+                  widgets:
+                    - label:
+                        align: CENTER
+                        text_font: ui_font_btn
+                        text_color: 0xFFFFFF
+                        text: "DECLINE"
+
+        # Bottom sensor dock footer (204..240)
+        - obj:
+            x: 0
+            y: 204
+            width: 320
+            height: 36
+            bg_color: 0x0B1119
+            border_width: 0
+            radius: 0
+            pad_all: 0
+            widgets:
+              - label:
+                  id: lbl_sensors
+                  align: CENTER
+                  text_font: ui_font_small
+                  text_color: 0xB0BEC5
+                  text: "--.-°C  |  --%  |  Room: --"
+
+script:
+  - id: ui_refresh
+    mode: restart
+    then:
+      - lambda: |-
+          static std::string last_state;
+          static std::string last_target;
+          static std::string last_sub;
+          static std::string last_btn;
+          static std::string last_sensors;
+          static int last_mode = -1;
+
+          const bool allow_bc = ${allow_broadcast};
+          const bool ringing = id(phone).is_ringing();
+          const bool calling = id(phone).is_calling();
+          const bool in_call = id(phone).is_in_call();
+
+          if (!allow_bc && !ringing && !calling && !in_call) {
+            const size_t n = id(phone).get_contact_count();
+            for (size_t i = 0; i < n; ++i) {
+              const std::string d = id(phone).get_current_destination();
+              if (d != "Tous" && d != "Alle" && d != "199") break;
+              id(phone).next_contact();
+            }
+          }
+
+          std::string state_str = "READY";
+          uint32_t state_color = 0x4DD0E1;
+          std::string target_str;
+          std::string sub_str;
+          std::string btn_str = "CALL";
+          uint32_t btn_color = 0x2E7D32;
+          int mode = 0;  // 0=idle, 1=ringing, 2=calling, 3=in_call
+
+          if (ringing) {
+            mode = 1;
+            state_str = "RINGING";
+            state_color = 0xFFB300;
+            target_str = id(phone).get_active_peer_name();
+            if (target_str.empty()) target_str = "Incoming call";
+            sub_str = "Incoming intercom call";
+          } else if (calling) {
+            mode = 2;
+            state_str = "CALLING...";
+            state_color = 0xFFB300;
+            target_str = id(phone).get_active_peer_name();
+            if (target_str.empty()) target_str = id(phone).get_current_destination();
+            if (target_str.empty()) target_str = "Calling...";
+            sub_str = "Waiting for answer...";
+            btn_str = "CANCEL";
+            btn_color = 0xEF6C00;
+          } else if (in_call) {
+            mode = 3;
+            state_str = "IN CALL";
+            state_color = 0x66BB6A;
+            target_str = id(phone).get_active_peer_name();
+            if (target_str.empty()) target_str = "Connected";
+            sub_str = "Audio active";
+            btn_str = "HANG UP";
+            btn_color = 0xC62828;
+          } else {
+            mode = 0;
+            target_str = id(phone).get_current_destination();
+            if (target_str.empty() || (!allow_bc && (target_str == "All" || target_str == "Tous" || target_str == "Alle" || target_str == "199"))) {
+              target_str = "No contacts";
+              sub_str = "Waiting for directory";
+            } else {
+              sub_str = "Tap: cycle  |  Btn: call";
+            }
+          }
+
+          if (state_str != last_state) {
+            last_state = state_str;
+            lv_label_set_text(id(lbl_state), state_str.c_str());
+            lv_obj_set_style_text_color(id(lbl_state), lv_color_hex(state_color), 0);
+          }
+          if (target_str != last_target) {
+            last_target = target_str;
+            lv_label_set_text(id(lbl_target), target_str.c_str());
+          }
+          if (sub_str != last_sub) {
+            last_sub = sub_str;
+            lv_label_set_text(id(lbl_substatus), sub_str.c_str());
+          }
+          if (mode != last_mode || btn_str != last_btn) {
+            last_mode = mode;
+            last_btn = btn_str;
+            if (mode == 1) {
+              lv_obj_add_flag(id(btn_call), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_clear_flag(id(grp_ringing), LV_OBJ_FLAG_HIDDEN);
+            } else {
+              lv_obj_add_flag(id(grp_ringing), LV_OBJ_FLAG_HIDDEN);
+              lv_obj_clear_flag(id(btn_call), LV_OBJ_FLAG_HIDDEN);
+              lv_label_set_text(id(lbl_btn_call), btn_str.c_str());
+              lv_obj_set_style_bg_color(id(btn_call), lv_color_hex(btn_color), 0);
+            }
+          }
+
+          char buf[64];
+          std::string t_str = std::isnan(id(s3temp).state) ? "--.-" : str_sprintf("%.1f", id(s3temp).state);
+          std::string h_str = std::isnan(id(s3hum).state) ? "--" : str_sprintf("%.0f", id(s3hum).state);
+          const char *occ = id(radar_sensor).state ? "Occupied" : "Free";
+          snprintf(buf, sizeof(buf), "%s°C  |  %s%%  |  Room: %s", t_str.c_str(), h_str.c_str(), occ);
+          std::string sens(buf);
+          if (sens != last_sensors) {
+            last_sensors = sens;
+            lv_label_set_text(id(lbl_sensors), sens.c_str());
+          }
+
+  - id: !extend ui_call_started
+    then:
+      - script.execute: ui_refresh
+  - id: !extend ui_call_dest_ringing
+    then:
+      - script.execute: ui_refresh
+  - id: !extend ui_call_ended
+    then:
+      - script.execute: ui_refresh
+
+interval:
+  - interval: 2s
+    then:
+      - script.execute: ui_refresh

@@ -1,0 +1,10 @@
+esphome/secrets.yaml
+esphome/.esphome/
+.esphome/
+.venv/
+__pycache__/
+*.pyc
+tools/out/
+backups/
+*.bin
+.DS_Store

@@ -1,0 +1,56 @@
+# ==============================================================================================
+# ESP32-S3-BOX-3 / Assist + VoIP / single active ADC microphone
+# Based on n-IA-hane/esphome-intercom (main @ ab435b6fbb87d67f6b8086bba9571211285b961e)
+# Source: yamls/experimental/esp32-s3-box-3/esp32-s3-box-3-full-aec.yaml
+# ==============================================================================================
+
+substitutions:
+  # Outgoing calls and REFER attempts: 0s leaves ringing unlimited.
+  voip_calling_timeout: 120s
+  esp_video_renderer_components_source: "github://n-IA-hane/esphome-video-renderer@main"
+  esp_screenshot_components_source: "github://n-IA-hane/esphome-screenshot@main"
+  gmf_ai_audio_source: ""
+  firmware_features: [voip, directory, display, sensor_dock, diagnostics]
+  allow_broadcast: "true"
+  aec_mode_options: [sr_low_cost, sr_high_perf, voip_low_cost, voip_high_perf, fd_low_cost, fd_high_perf]
+  aec_initial_mode: voip_low_cost
+
+  ext_components_source: "github://n-IA-hane/esphome-intercom@main"
+  voip_stack_components_source: "github://n-IA-hane/esphome-voip-stack@main"
+  audio_stack_components_source: "github://n-IA-hane/esphome-audio-stack@main"
+  runtime_controller_components_source: "github://n-IA-hane/esphome-runtime-controller@main"
+
+  assets_base: "https://github.com/n-IA-hane/esphome-intercom/raw/main/"
+
+  # Microphone ID for package mute switch
+  mic_id: mic_main
+
+  # Repoint runtime_controller's required led entity to the Box-3 LCD backlight
+  runtime_controller_led_id: led
+  runtime_controller_led_preset: rgb_single
+
+  # Pinout: shared codec/control I2C bus (ES7210 + ES8311 + GT911 touch)
+  codec_i2c_sda_pin: GPIO8
+  codec_i2c_scl_pin: GPIO18
+
+  # Pinout: shared ES7210/ES8311 I2S bus
+  i2s_mclk_pin: GPIO2
+  i2s_bclk_pin: GPIO17
+  i2s_lrclk_pin: GPIO45
+
+  # Pinout: microphone
+  i2s_din_pin: GPIO16
+
+  # Pinout: speaker
+  i2s_dout_pin: GPIO15
+
+packages:
+  device: github://n-IA-hane/esphome-intercom/packages/devices/esp32-s3-box-3-aec.yaml@main
+  ui: !include box3_ui.yaml
+
+api:
+  reboot_timeout: 0s  # no HA client yet; avoid a reboot every 15 min
+
+voip_stack:
+  registration:
+    accept_direct_calls: true  # allow baresip/LAN direct SIP tests without the HA integration

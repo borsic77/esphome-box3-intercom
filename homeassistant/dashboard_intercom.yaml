@@ -1,0 +1,168 @@
+# Two-tab Lovelace dashboard example for VoIP Stack Intercom (/dashboard-intercom)
+#
+# Replace the placeholder values (<...>) with your own Home Assistant user IDs,
+# VoIP Stack service device IDs, and ESPHome hardware device/entity IDs.
+# Requires:
+#   - custom_components/voip_stack
+#   - HACS / Marketplace `kiosk-mode` (optional, for dedicated wall tablet lockdown)
+
+views:
+  - type: sections
+    title: Intercom
+    path: home
+    icon: mdi:phone-voip
+    max_columns: 2
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: My Phone
+          # Per-user visibility keeps each tablet/phone locked to its own extension
+          - type: custom:voip-stack-dashboard-card
+            device_id: <KITCHEN_VOIP_DEVICE_ID>
+            grid_options:
+              columns: full
+            visibility:
+              - condition: user
+                users:
+                  - <KITCHEN_TABLET_USER_ID>
+          - type: custom:voip-stack-dashboard-card
+            device_id: <PARENT1_VOIP_DEVICE_ID>
+            grid_options:
+              columns: full
+            visibility:
+              - condition: user
+                users:
+                  - <PARENT1_USER_ID>
+          - type: custom:voip-stack-dashboard-card
+            device_id: <PARENT2_VOIP_DEVICE_ID>
+            grid_options:
+              columns: full
+            visibility:
+              - condition: user
+                users:
+                  - <PARENT2_USER_ID>
+      - type: grid
+        cards:
+          - type: heading
+            heading: Phonebook & Guide
+          - type: custom:voip-stack-card
+            mode: phonebook
+            title: Phonebook
+            grid_options:
+              columns: full
+
+  - type: sections
+    title: ESP Devices
+    path: esp-devices
+    icon: mdi:speaker-wireless
+    max_columns: 2
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Room 1
+          - type: custom:voip-stack-card
+            mode: esp_mirror
+            device_id: <ROOM1_ESPHOME_DEVICE_ID>
+            name: Room 1
+            show_extended_info: true
+            grid_options:
+              columns: full
+      - type: grid
+        cards:
+          - type: heading
+            heading: Room 1 Sensors & Controls
+          - type: tile
+            entity: sensor.s3_box_room1_voip_state
+            name: Status
+          - type: tile
+            entity: binary_sensor.s3_box_room1_presence
+            name: Presence
+          - type: tile
+            entity: sensor.s3_box_room1_temperature
+            name: Temperature
+          - type: tile
+            entity: sensor.s3_box_room1_humidity
+            name: Humidity
+          - type: tile
+            entity: number.s3_box_room1_master_volume
+            name: Volume
+            features:
+              - type: numeric-input
+                style: slider
+          - type: tile
+            entity: light.s3_box_room1_screen
+            name: Display
+            features:
+              - type: light-brightness
+          - type: tile
+            entity: switch.s3_box_room1_mic_mute
+            name: Mic Mute
+          - type: tile
+            entity: switch.s3_box_room1_do_not_disturb
+            name: Do Not Disturb
+          - type: tile
+            entity: switch.s3_box_room1_auto_answer
+            name: Auto Answer
+          - type: tile
+            entity: button.s3_box_room1_restart
+            name: Restart
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Room 2
+          - type: custom:voip-stack-card
+            mode: esp_mirror
+            device_id: <ROOM2_ESPHOME_DEVICE_ID>
+            name: Room 2
+            show_extended_info: true
+            grid_options:
+              columns: full
+      - type: grid
+        cards:
+          - type: heading
+            heading: Room 2 Sensors & Controls
+          - type: tile
+            entity: sensor.s3_box_room2_voip_state
+            name: Status
+          - type: tile
+            entity: binary_sensor.s3_box_room2_presence
+            name: Presence
+          - type: tile
+            entity: sensor.s3_box_room2_temperature
+            name: Temperature
+          - type: tile
+            entity: sensor.s3_box_room2_humidity
+            name: Humidity
+          - type: tile
+            entity: number.s3_box_room2_master_volume
+            name: Volume
+            features:
+              - type: numeric-input
+                style: slider
+          - type: tile
+            entity: light.s3_box_room2_screen
+            name: Display
+            features:
+              - type: light-brightness
+          - type: tile
+            entity: switch.s3_box_room2_mic_mute
+            name: Mic Mute
+          - type: tile
+            entity: switch.s3_box_room2_do_not_disturb
+            name: Do Not Disturb
+          - type: tile
+            entity: switch.s3_box_room2_auto_answer
+            name: Auto Answer
+          - type: tile
+            entity: button.s3_box_room2_restart
+            name: Restart
+
+# Optional: lock down a dedicated wall tablet user (append ?disable_km to URL to bypass)
+kiosk_mode:
+  user_settings:
+    - users:
+        - kitchen_tablet
+      kiosk: true

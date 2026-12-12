@@ -1,6 +1,6 @@
 # Home Assistant automations for VoIP Stack mobile push alerts and Fully Kiosk tablet wake.
-# Replace placeholder entities (`notify.mobile_app_phone_1`, `switch.kitchen_tablet_*`, etc.)
-# and station names (`Mobile 1`, `Kitchen`, `All`) to match your VoIP Stack directory.
+# Replace placeholder entities (`notify.mobile_app_phone_1`, `switch.wall_tablet_*`, etc.)
+# and station names (`Mobile 1`, `Wall Tablet`, `All`) to match your VoIP Stack directory.
 
 - id: voip_intercom_notify_mobile_1
   alias: VoIP - Intercom Call Alert (Mobile 1)
@@ -47,16 +47,16 @@
                   tag: "{{ 'voip_' ~ trigger.call.call_id }}"
   mode: queued
 
-- id: voip_intercom_wake_kitchen_tablet
-  alias: VoIP - Wake Kitchen Tablet on Incoming Call
+- id: voip_intercom_wake_wall_tablet
+  alias: VoIP - Wake Android Wall Tablet on Incoming Call
   description: >-
-    Wakes a Fully Kiosk Browser tablet when a call targets Kitchen or the All paging group.
+    Wakes a Fully Kiosk Browser Android wall tablet when a call targets Wall Tablet or the All paging group.
     Requires the Home Assistant `fully_kiosk` integration.
   triggers:
     - trigger: voip_stack.call_received
-      id: kitchen
+      id: tablet
       options:
-        destination: Kitchen
+        destination: Wall Tablet
     - trigger: voip_stack.call_received
       id: all
       options:
@@ -64,11 +64,11 @@
   actions:
     - action: switch.turn_on
       target:
-        entity_id: switch.kitchen_tablet_screen
+        entity_id: switch.wall_tablet_screen
     - action: switch.turn_off
       target:
-        entity_id: switch.kitchen_tablet_screensaver
+        entity_id: switch.wall_tablet_screensaver
     - action: button.press
       target:
-        entity_id: button.kitchen_tablet_bring_to_foreground
+        entity_id: button.wall_tablet_bring_to_foreground
   mode: single

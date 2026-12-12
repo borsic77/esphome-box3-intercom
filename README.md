@@ -1,6 +1,8 @@
 # ESP32-S3-BOX-3 Home Assistant Intercom
 
-Full-duplex home intercom built on **ESP32-S3-BOX-3** hardware (`ESP32-S3-BOX-3-SENSOR` dock) running native SIP/RTP firmware from [`n-IA-hane/esphome-intercom`](https://github.com/n-IA-hane/esphome-intercom) (**VoIP Stack**), paired with the **VoIP Stack Home Assistant integration** as the central PBX, Android wall-tablet dashboard, and mobile push alert clients.
+A practical family home intercom built on top of an existing **Home Assistant** setup using inexpensive **ESP32-S3-BOX-3** endpoints (`ESP32-S3-BOX-3-SENSOR` dock) alongside your phones and an optional Android wall tablet. Beyond room-to-room calling around the house, it lets kids tap a single touchscreen contact at home to call their parents' phones directly—handy when parents step out for a walk without needing a separate phone plan or smart speaker ecosystem.
+
+Under the hood, each BOX-3 runs native full-duplex SIP/RTP firmware from [`n-IA-hane/esphome-intercom`](https://github.com/n-IA-hane/esphome-intercom) (**VoIP Stack**), paired with the **VoIP Stack Home Assistant integration** as the central PBX.
 
 ## Features
 
@@ -12,7 +14,7 @@ Full-duplex home intercom built on **ESP32-S3-BOX-3** hardware (`ESP32-S3-BOX-3-
   - Optional **`allow_broadcast: "false"`** guard (skips the `All` / `199` paging group on kids' rooms so they can only call individual stations)
   - Live sensor footer from the `BOX-3-SENSOR` dock (`Temperature | Humidity | Room: Occupied/Free`)
 - **Home Assistant Dashboard & Automations ([`homeassistant/`](homeassistant/)):**
-  - Per-user Lovelace cards (`My Phone`) + `ESP Devices` mirror/sensor tab + optional `kiosk-mode` lockdown for a kitchen wall tablet
+  - Per-user Lovelace cards (`My Phone`) + `ESP Devices` mirror/sensor tab + optional `kiosk-mode` lockdown for an Android wall tablet
   - Android high-priority push notifications with one-tap **Answer** (`/?voip_answer=1`) even when the HA Companion app is backgrounded
   - Automatic screen wake + bring-to-foreground for a **Fully Kiosk Browser** wall tablet
 - **Automated Closed-Loop Dev Tools ([`tools/`](tools/)):**
@@ -27,7 +29,7 @@ Full-duplex home intercom built on **ESP32-S3-BOX-3** hardware (`ESP32-S3-BOX-3-
 flowchart LR
   B1["ESP32-S3-BOX-3<br/>(SIP 5060 / RTP 40000)"] <-->|"SIP + RTP (L16) & LDAP 1389"| PBX["Home Assistant PBX<br/>(VoIP Stack Integration)"]
   B2["ESP32-S3-BOX-3<br/>(Room 1 / Room 2)"] <-->|"SIP + RTP (L16) & LDAP 1389"| PBX
-  PBX <-->|"HTTPS WebRTC / WebAudio"| TAB["Kitchen Tablet<br/>(Fully Kiosk Browser)"]
+  PBX <-->|"HTTPS WebRTC / WebAudio"| TAB["Android Wall Tablet<br/>(Fully Kiosk Browser)"]
   PBX <-->|"HTTPS WebAudio + Push URI"| MOB["Mobile Phones<br/>(HA Companion / Native SIP)"]
 ```
 
@@ -91,14 +93,14 @@ Measured against `speech_16k.wav` at `100%` speaker volume with `esphome/common/
 ### 3. Home Assistant & VoIP Stack Configuration
 
 1. Adopt each BOX-3 via **Settings → Devices & Services → ESPHome**. VoIP Stack will automatically provision a managed SIP account and push the HA LDAP phonebook (`directory` feature) to each unit.
-2. Add extensions for browser/tablet/mobile users (`Kitchen` `104`, `Mobile 1` `105`, `Mobile 2` `106`, etc.) and optionally a paging group (`All`, extension `199`).
+2. Add extensions for browser/tablet/mobile users (`Wall Tablet` `104`, `Mobile 1` `105`, `Mobile 2` `106`, etc.) and optionally a paging group (`All`, extension `199`).
 3. Create the `/dashboard-intercom` dashboard using [`homeassistant/dashboard_intercom.yaml`](homeassistant/dashboard_intercom.yaml) and replace placeholder `<...>` user/device IDs.
 4. Import the mobile push and tablet wake automations from [`homeassistant/automations.yaml`](homeassistant/automations.yaml).
 5. On mobile phones and the wall tablet, open `https://<your-ha-domain>/voip-stack-popup`, select that device's station, enable **Receive call popups on this device**, and grant microphone permission.
 
 ### 4. Android Tips (Echo & Background Ringing)
 
-- **Tablet Wake (`fully_kiosk`):** Install the Home Assistant `fully_kiosk` integration so incoming calls wake the screen (`voip_intercom_wake_kitchen_tablet`). In Fully Kiosk Browser, enable **Power Settings → Prevent from Sleep while Screen Off** and **Web Content Settings → Autoplay Audio**.
+- **Tablet Wake (`fully_kiosk`):** Install the Home Assistant `fully_kiosk` integration so incoming calls wake the screen (`voip_intercom_wake_wall_tablet`). In Fully Kiosk Browser, enable **Power Settings → Prevent from Sleep while Screen Off** and **Web Content Settings → Autoplay Audio**.
 - **Mobile Background Calls:** The browser WebAudio `AudioWorklet` cannot ring when HA Companion is closed (and doesn't feed Android's hardware AEC reference). Combine the high-priority `voip_stack.call_received` push automation (`channel: intercom`, `ttl: 0`, `priority: high`) with `/?voip_answer=1`, or register a native Android SIP client (such as Linphone on `<HA_IP>:5060` UDP with `PCMU`/`PCMA`) for hardware AEC and native incoming rings.
 
 ---

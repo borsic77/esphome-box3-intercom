@@ -19,29 +19,29 @@ views:
             heading: My Phone
           # Per-user visibility keeps each tablet/phone locked to its own extension
           - type: custom:voip-stack-dashboard-card
-            device_id: <KITCHEN_VOIP_DEVICE_ID>
+            device_id: <WALL_TABLET_VOIP_DEVICE_ID>
             grid_options:
               columns: full
             visibility:
               - condition: user
                 users:
-                  - <KITCHEN_TABLET_USER_ID>
+                  - <WALL_TABLET_USER_ID>
           - type: custom:voip-stack-dashboard-card
-            device_id: <PARENT1_VOIP_DEVICE_ID>
+            device_id: <MOBILE1_VOIP_DEVICE_ID>
             grid_options:
               columns: full
             visibility:
               - condition: user
                 users:
-                  - <PARENT1_USER_ID>
+                  - <MOBILE1_USER_ID>
           - type: custom:voip-stack-dashboard-card
-            device_id: <PARENT2_VOIP_DEVICE_ID>
+            device_id: <MOBILE2_VOIP_DEVICE_ID>
             grid_options:
               columns: full
             visibility:
               - condition: user
                 users:
-                  - <PARENT2_USER_ID>
+                  - <MOBILE2_USER_ID>
       - type: grid
         cards:
           - type: heading
@@ -164,5 +164,5 @@ views:
 kiosk_mode:
   user_settings:
     - users:
-        - kitchen_tablet
+        - wall_tablet
       kiosk: true

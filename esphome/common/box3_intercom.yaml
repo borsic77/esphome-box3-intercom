@@ -13,6 +13,7 @@ substitutions:
   firmware_features: [voip, directory, display, sensor_dock, diagnostics]
   allow_broadcast: "true"
   dnd_duration_s: "900"
+  announcement_input_attenuation_db: "8"
   aec_mode_options: [sr_low_cost, sr_high_perf, voip_low_cost, voip_high_perf, fd_low_cost, fd_high_perf]
   aec_initial_mode: voip_low_cost
 
@@ -55,3 +56,7 @@ api:
 voip_stack:
   registration:
     accept_direct_calls: true  # allow baresip/LAN direct SIP tests without the HA integration
+
+audio_file:
+  - id: !extend voip_ringing_sound
+    file: common/sounds/soft_chime.flac

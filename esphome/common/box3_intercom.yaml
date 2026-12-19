@@ -8,7 +8,7 @@ substitutions:
   # Outgoing calls and REFER attempts: 0s leaves ringing unlimited.
   voip_calling_timeout: 120s
   esp_video_renderer_components_source: "github://n-IA-hane/esphome-video-renderer@main"
-  esp_screenshot_components_source: "github://n-IA-hane/esphome-screenshot@main"
+  esp_screenshot_components_source: "github://n-IA-hane/esphome-screenshot@a89209d21ff435ed8e4cb263df6e41d2d9304eb3"
   gmf_ai_audio_source: ""
   firmware_features: [voip, directory, display, sensor_dock, diagnostics]
   allow_broadcast: "true"
@@ -17,12 +17,12 @@ substitutions:
   aec_mode_options: [sr_low_cost, sr_high_perf, voip_low_cost, voip_high_perf, fd_low_cost, fd_high_perf]
   aec_initial_mode: voip_low_cost
 
-  ext_components_source: "github://n-IA-hane/esphome-intercom@main"
-  voip_stack_components_source: "github://n-IA-hane/esphome-voip-stack@main"
-  audio_stack_components_source: "github://n-IA-hane/esphome-audio-stack@main"
-  runtime_controller_components_source: "github://n-IA-hane/esphome-runtime-controller@main"
+  ext_components_source: "github://n-IA-hane/esphome-intercom@ab435b6fbb87d67f6b8086bba9571211285b961e"
+  voip_stack_components_source: "github://n-IA-hane/esphome-voip-stack@c18a3b8d1a824e6863db613ec739e6cb167bcc5d"
+  audio_stack_components_source: "github://n-IA-hane/esphome-audio-stack@b0c4c4b92e4229a44a96a409c062e543b40e4096"
+  runtime_controller_components_source: "github://n-IA-hane/esphome-runtime-controller@f4274d0142bee962a0e337e538fe298b7fee1807"
 
-  assets_base: "https://github.com/n-IA-hane/esphome-intercom/raw/main/"
+  assets_base: "https://github.com/n-IA-hane/esphome-intercom/raw/ab435b6fbb87d67f6b8086bba9571211285b961e/"
 
   # Microphone ID for package mute switch
   mic_id: mic_main
@@ -47,7 +47,7 @@ substitutions:
   i2s_dout_pin: GPIO15
 
 packages:
-  device: github://n-IA-hane/esphome-intercom/packages/devices/esp32-s3-box-3-aec.yaml@main
+  device: github://n-IA-hane/esphome-intercom/packages/devices/esp32-s3-box-3-aec.yaml@ab435b6fbb87d67f6b8086bba9571211285b961e
   ui: !include box3_ui.yaml
 
 api:
@@ -60,3 +60,5 @@ voip_stack:
 audio_file:
   - id: !extend voip_ringing_sound
     file: common/sounds/soft_chime.flac
+  - id: voip_ringback_sound
+    file: common/sounds/ringback.flac

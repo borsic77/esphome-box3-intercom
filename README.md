@@ -62,7 +62,7 @@ Measured against `speech_16k.wav` at `100%` speaker volume with `esphome/common/
 > [!NOTE]
 > Once adopted in Home Assistant, make sure `select.<device>_aec_mode` matches `voip_low_cost` because the audio controls package restores the saved select entity at boot.
 >
-> **Gentle Ringtone:** Upstream's default ringtone plays near full scale (`-0.3 dBFS`). [`esphome/common/box3_intercom.yaml`](esphome/common/box3_intercom.yaml) replaces `voip_ringing_sound` with a softer two-tone chime ([`esphome/common/sounds/soft_chime.flac`](esphome/common/sounds/soft_chime.flac), `-9 dBFS` peak) and sets `announcement_input_attenuation_db: "8"` (`-8 dB` on the ringtone channel) so calls don't blast nearby rooms while keeping in-call voice volume at `100%`.
+> **Gentle Ringtone & Outgoing Ringback:** Upstream's default ringtone plays near full scale (`-0.3 dBFS`). [`esphome/common/box3_intercom.yaml`](esphome/common/box3_intercom.yaml) replaces `voip_ringing_sound` with a softer two-tone chime ([`esphome/common/sounds/soft_chime.flac`](esphome/common/sounds/soft_chime.flac), `-9 dBFS` peak) and sets `announcement_input_attenuation_db: "8"` (`-8 dB` on the ringtone channel) so calls don't blast nearby rooms while keeping in-call voice volume at `100%`. When calling another station, `voip_start_ringback` also plays a soft `425 Hz` European-cadence ringback tone ([`esphome/common/sounds/ringback.flac`](esphome/common/sounds/ringback.flac), `1 s` on / `3 s` off, `-12 dBFS` peak) while the remote station is ringing (`Ringing...`). Upstream `n-IA-hane` components are pinned to commits compatible with ESPHome `2026.11.2`.
 
 ---
 

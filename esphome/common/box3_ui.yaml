@@ -3,8 +3,8 @@
 # ==============================================================================================
 
 packages:
-  screenshot_diag: github://n-IA-hane/esphome-intercom/packages/diagnostics/screenshot.yaml@main
-  touch_diag: github://n-IA-hane/esphome-intercom/packages/diagnostics/touch.yaml@main
+  screenshot_diag: github://n-IA-hane/esphome-intercom/packages/diagnostics/screenshot.yaml@ab435b6fbb87d67f6b8086bba9571211285b961e
+  touch_diag: github://n-IA-hane/esphome-intercom/packages/diagnostics/touch.yaml@ab435b6fbb87d67f6b8086bba9571211285b961e
 
 external_components:
   - source: ${esp_screenshot_components_source}
@@ -15,6 +15,10 @@ globals:
     type: uint32_t
     restore_value: no
     initial_value: '0'
+  - id: ringback_active
+    type: bool
+    restore_value: no
+    initial_value: 'false'
 
 binary_sensor:
   - id: !extend home_button
@@ -267,6 +271,73 @@ lvgl:
                   text: "--.-°C  |  --%  |  Room: --"
 
 script:
+  - id: voip_start_ringback
+    mode: restart
+    then:
+      - wait_until:
+          not:
+            script.is_running: voip_ringback_loop
+      - if:
+          condition:
+            and:
+              - voip_stack.is_remote_ringing:
+              - lambda: 'return !id(g_ota_in_progress);'
+          then:
+            - script.execute: voip_ringback_loop
+
+  - id: voip_ringback_loop
+    mode: single
+    then:
+      - lambda: 'id(ringback_active) = true;'
+      - mixer_speaker.apply_ducking:
+          id: tts_mixer_input
+          decibel_reduction: ${ announcement_input_attenuation_db | default(0) }
+          duration: 0ms
+      - while:
+          condition:
+            and:
+              - voip_stack.is_remote_ringing:
+              - lambda: 'return !id(g_ota_in_progress);'
+          then:
+            - media_player.play_media:
+                id: speaker_media_player
+                media_url: "audio-file://voip_ringback_sound"
+                announcement: true
+            - wait_until:
+                condition:
+                  lambda: |-
+                    return id(announcement_file_source).get_state() !=
+                           media_source::MediaSourceState::IDLE;
+                timeout: 2s
+            - wait_until:
+                condition:
+                  or:
+                    - not:
+                        voip_stack.is_remote_ringing:
+                    - lambda: |-
+                        return id(announcement_file_source).get_state() ==
+                               media_source::MediaSourceState::IDLE;
+                timeout: 5s
+      - script.execute: voip_stop_ringback
+
+  - id: voip_stop_ringback
+    mode: single
+    then:
+      - if:
+          condition:
+            lambda: 'return id(ringback_active);'
+          then:
+            - lambda: 'id(ringback_active) = false;'
+            - script.stop: voip_ringback_loop
+            - if:
+                condition:
+                  not:
+                    voip_stack.is_ringing:
+                then:
+                  - media_player.stop:
+                      id: speaker_media_player
+                      announcement: true
+
   - id: dnd_toggle
     mode: single
     then:
@@ -346,7 +417,7 @@ script:
             target_str = id(phone).get_active_peer_name();
             if (target_str.empty()) target_str = id(phone).get_current_destination();
             if (target_str.empty()) target_str = "Calling...";
-            sub_str = "Waiting for answer...";
+            sub_str = (strcmp(id(phone).get_state_str(), "remote_ringing") == 0) ? "Ringing..." : "Waiting for answer...";
             btn_str = "CANCEL";
             btn_color = 0xEF6C00;
           } else if (in_call) {
@@ -409,12 +480,20 @@ script:
 
   - id: !extend ui_call_started
     then:
+      - if:
+          condition:
+            not:
+              voip_stack.is_remote_ringing:
+          then:
+            - script.execute: voip_stop_ringback
       - script.execute: ui_refresh
   - id: !extend ui_call_dest_ringing
     then:
+      - script.execute: voip_start_ringback
       - script.execute: ui_refresh
   - id: !extend ui_call_ended
     then:
+      - script.execute: voip_stop_ringback
       - script.execute: ui_refresh
 
 interval:
